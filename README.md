@@ -19,7 +19,7 @@ Las posiciones de algunas luminarias, dimensiones secundarias, alturas, filas, p
 
 ## Investigación y fotografías
 
-- [Club de Deportes Copiapó · Historia del estadio](https://clubdeportescopiapo.cl/estadio/) y [ANFP · Ficha del club](https://www.anfp.cl/clubes/deportes-copiapo/).
+- [Club de Deportes Copiapó · Historia del estadio](https://clubdeportescopiapo.cl/estadio/), [Historia del club](https://clubdeportescopiapo.cl/nuestra-historia/) y [ANFP · Memoria 2022 y primer ascenso a Primera División](https://www.anfp.cl/?jet_download=be0db449357057d1aea85b76a2451e7cda821017#page=34).
 - [MOP · Reconstrucción inaugurada en 2011](https://arquitectura.mop.gob.cl/gobierno-inaugura-nuevo-estadio-luis-valenzuela-hermosilla-de-copiapo/) y [Cooperativa · Reapertura de 2018](https://www.cooperativa.cl/noticias/deportes/gobierno/ministerio-del-deporte/fabricio-sera-protagonista-en-la-reinauguracion-del-estadio-luis/2018-03-02/101220.html).
 - [Gubbins Arquitectos y Lateral Arquitectos · Plantas, cortes, materialidad y relación con Parque Schneider](https://www.archdaily.cl/es/02-107983/en-construccion-estadio-de-copiapo-gubbins-arquitectos-lateral-arquitectos).
 - [SMA · Dirección y alumbrado exterior](https://snifa.sma.gob.cl/General/Descargar/20601043991#page=2), [IND · Referencia de calle en Mercado Público](https://www.mercadopublico.cl/PurchaseOrder/Modules/PO/DetailsPurchaseOrder.aspx?qs=gprWZydIas7rB%2FGO3zDEcw%3D%3D) y [OpenStreetMap · Ubicación y contorno](https://www.openstreetmap.org/way/157427529).

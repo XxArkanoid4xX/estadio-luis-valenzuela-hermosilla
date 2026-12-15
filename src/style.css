@@ -128,6 +128,8 @@ img { display:block; max-width:100%; height:auto; }
 .club { display:grid; grid-template-columns:63px minmax(0,1fr) auto; align-items:center; gap:14px; margin-top:14px; padding:14px 15px; border:1px solid #68454d; border-radius:8px; background:linear-gradient(106deg,#4b2931,#251f27 81%); }
 .club img { width:60px; height:60px; object-fit:contain; }
 .club p { margin:0; }
+.club-history { display:inline-flex;align-items:center;gap:5px;margin-top:4px;color:#ffb7b0;font-size:12px; }
+.club-history:hover { text-decoration:underline; }
 .gallery { padding-bottom:clamp(39px,6vw,76px); }
 .photos { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
 .photos figure { border:1px solid #51424b; background:#211d24; border-radius:7px; overflow:hidden; margin:0; }

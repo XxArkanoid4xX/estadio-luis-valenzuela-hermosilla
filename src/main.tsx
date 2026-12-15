@@ -63,7 +63,7 @@ function App(){
         </div>
         <div className="club">
           <img src="/escudo.webp" width="176" height="176" alt="Escudo de Deportes Copiapó" loading="lazy"/>
-          <div><h3>Club de Deportes Copiapó</h3><p>Fundado el 9 de marzo de 1999, el León de Atacama hace de local en el Luis Valenzuela Hermosilla.</p></div>
+          <div><h3>Club de Deportes Copiapó</h3><p>El León de Atacama se fundó el 9 de marzo de 1999. Fue campeón de Tercera División en 2002 y debutó al año siguiente en Primera B. Tras superar a Cobreloa en la liguilla de 2022, jugó por primera vez en Primera División en 2023.</p><a className="club-history" href={club+'nuestra-historia/'}>Historia del club <ArrowUpRight size={13} aria-hidden="true"/></a></div>
           <a className="button secondary" href={club}>Sitio del club <ArrowUpRight size={15} aria-hidden="true"/></a>
         </div>
       </section>
