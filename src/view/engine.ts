@@ -1,4 +1,5 @@
 import * as T from 'three';
+import type { Seat } from '../data/locations.ts';
 import { buildArchitecture } from '../model/architecture.ts';
 import { buildField } from '../model/field.ts';
 import { buildCity } from '../model/city.ts';
@@ -7,7 +8,7 @@ import type { SectorId } from '../model/layout.ts';
 import { buildStands } from '../model/stands.ts';
 import { createCamera, type View } from './camera.ts';
 
-export interface ViewState { view:View; light:LightMode; revision:number }
+export interface ViewState { view:View; light:LightMode; revision:number; seat:Seat|null }
 interface Events { sector:(id:SectorId)=>void; lost:()=>void }
 
 export function mountStadium(canvas:HTMLCanvasElement, callbacks:Events, initial:ViewState) {
@@ -20,9 +21,15 @@ export function mountStadium(canvas:HTMLCanvasElement, callbacks:Events, initial
   renderer.toneMappingExposure=1.08;
   renderer.setClearColor(0x000000,0);
   const scene=new T.Scene();
-  scene.fog=new T.FogExp2('#c0bdad',.00116);
+  scene.fog=new T.FogExp2(initial.light==='day'?'#c0bdad':'#202b3d',.00116);
   const mood=buildLighting(!mobile), terraces=buildStands();
-  scene.add(buildCity(),buildField(),terraces.group,buildArchitecture(),mood.group);
+  const seatMarker=new T.Group();
+  const stem=new T.Mesh(new T.CylinderGeometry(.035,.035,.84,8),new T.MeshBasicMaterial({color:'#ffe5df'}));
+  const pin=new T.Mesh(new T.OctahedronGeometry(.30),new T.MeshBasicMaterial({color:'#ff8178'}));
+  stem.position.y=.68;
+  pin.position.y=1.32;
+  seatMarker.add(stem,pin);
+  scene.add(buildCity(),buildField(),terraces.group,buildArchitecture(),mood.group,seatMarker);
 
   let frame=0, width=0, height=0, ended=false, state=initial;
   const control=createCamera(canvas,invalidate);
@@ -41,20 +48,21 @@ export function mountStadium(canvas:HTMLCanvasElement, callbacks:Events, initial
     const frameChanged=!width||Math.abs(w/h-width/height)>.19;
     width=w;height=h;
     renderer.setSize(w,h,false);
-    control.camera.aspect=w/h;
-    control.camera.updateProjectionMatrix();
-    if(frameChanged)control.go(state.view,true);
+    control.resize(w/h,state.seat);
+    if(frameChanged&&state.view!=='seat'&&!control.moving)control.go(state.view,state.seat,true);
     invalidate();
   });
   observer.observe(canvas);
 
   function update(next:ViewState){
-    if(state.revision!==next.revision)control.go(next.view);
+    if(state.revision!==next.revision)control.go(next.view,next.seat);
     if(state.light!==next.light){
       mood.setMode(next.light);
       scene.fog!.color.set(next.light==='day'?'#c0bdad':'#202b3d');
     }
     for(const [id,marker] of terraces.highlights)marker.visible=id===next.view;
+    seatMarker.visible=next.seat!==null&&next.view!=='seat';
+    if(next.seat)seatMarker.position.set(...next.seat.position);
     state=next;
     invalidate();
   }
@@ -67,6 +75,7 @@ export function mountStadium(canvas:HTMLCanvasElement, callbacks:Events, initial
   function up(event:PointerEvent){
     const origin=start;
     start=null;
+    if(state.view==='seat')return;
     if(!origin||event.pointerId!==origin.id||Math.hypot(event.clientX-origin.x,event.clientY-origin.y)>5||control.moving)return;
     const bounds=canvas.getBoundingClientRect();
     pointer.set((event.clientX-bounds.left)*2/bounds.width-1,1-(event.clientY-bounds.top)*2/bounds.height);
@@ -80,6 +89,7 @@ export function mountStadium(canvas:HTMLCanvasElement, callbacks:Events, initial
   canvas.addEventListener('pointerup',up);
   canvas.addEventListener('pointercancel',cancel);
   canvas.addEventListener('webglcontextlost',lost);
+  control.go(initial.view,initial.seat,true);
   mood.setMode(initial.light);
   update(initial);
 

@@ -4,13 +4,14 @@ import { ArrowDown,ArrowUpRight,CircleHelp,MapPin,Menu,X } from 'lucide-react';
 import { Viewer } from './ui/Viewer.tsx';
 import { Gallery } from './ui/Gallery.tsx';
 import './style.css';
+import './ui/seat-plan.css';
 
 const club='https://clubdeportescopiapo.cl/';
 const mop='https://arquitectura.mop.gob.cl/gobierno-inaugura-nuevo-estadio-luis-valenzuela-hermosilla-de-copiapo/';
 const map='https://www.openstreetmap.org/way/157427529';
 const architect='https://www.archdaily.cl/es/02-107983/en-construccion-estadio-de-copiapo-gubbins-arquitectos-lateral-arquitectos';
 const inauguration='https://www.cooperativa.cl/noticias/deportes/gobierno/ministerio-del-deporte/fabricio-sera-protagonista-en-la-reinauguracion-del-estadio-luis/2018-03-02/101220.html';
-const links=[['#explorador','Explorar'],['#estadio','El estadio'],['#galeria','Galería']] as const;
+const links=[['#explorador','Asientos'],['#estadio','El estadio'],['#galeria','Galería']] as const;
 const milestones=[
   {period:'Década de 1960',name:'El recinto original',body:'El club sitúa la inauguración del estadio original en los años sesenta. Fue sede de Regional Atacama y más tarde pasó a ser la casa de Deportes Copiapó.',link:club+'estadio/'},
   {period:'2011',name:'La reconstrucción',body:'La remodelación renovó la cancha, las butacas y las cubiertas. El proyecto situó el campo de juego bajo el nivel urbano y conectó Pacífico con la plaza hacia el Parque Schneider.',link:mop},
@@ -24,7 +25,7 @@ function App(){
   const help=useRef<HTMLDialogElement>(null);
   const [menu,setMenu]=useState(false);
   return <>
-    <a className="skip" href="#explorador">Ir al explorador 3D</a>
+    <a className="skip" href="#explorador">Ir al selector de asientos</a>
     <header className="site-header"><div className="shell nav-row">
       <Wordmark/>
       <button type="button" className="menu" aria-label={menu?'Cerrar menú':'Abrir menú'} aria-controls="site-nav" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X size={22}/>:<Menu size={22}/>}</button>
@@ -37,7 +38,7 @@ function App(){
       <section className="intro" aria-labelledby="title">
         <div><p className="kicker"><MapPin size={14} aria-hidden="true"/> Copiapó, Región de Atacama</p>
           <h1 id="title">Luis Valenzuela<br/><span>Hermosilla</span></h1></div>
-        <div className="intro-side"><p>La casa del León de Atacama</p><a className="button primary" href="#explorador">Explorar en 3D <ArrowDown size={17} aria-hidden="true"/></a></div>
+        <div className="intro-side"><p>Mira la cancha desde tu asiento en la casa del León de Atacama.</p><a className="button primary" href="#explorador">Encontrar mi asiento <ArrowDown size={17} aria-hidden="true"/></a></div>
       </section>
       <Viewer/>
       <section className="facts" aria-label="Ficha técnica">
@@ -72,7 +73,7 @@ function App(){
     <footer className="footer"><div className="shell"><Wordmark/><span>Visualización independiente · Copiapó, Chile</span><a href={architect}>Arquitectura del recinto <ArrowUpRight size={14} aria-hidden="true"/></a></div></footer>
     <dialog ref={help} className="help-dialog" aria-labelledby="help-title">
       <div className="dialog-head"><h2 id="help-title">Controles del visor</h2><button type="button" aria-label="Cerrar controles" onClick={()=>help.current?.close()}><X size={20}/></button></div>
-      <ul><li>Arrastra para girar o usa las flechas con el modelo enfocado.</li><li>Pellizca, usa la rueda o los botones de zoom.</li><li>Arrastra con dos dedos o con el botón derecho para desplazar el encuadre.</li><li>Selecciona una tribuna para acercar la cámara.</li></ul>
+      <ul><li>Arrastra para girar o usa las flechas con el modelo enfocado.</li><li>Pellizca, usa la rueda o los botones de zoom.</li><li>Arrastra con dos dedos o con el botón derecho para desplazar el encuadre.</li><li>Selecciona una tribuna para acercar la cámara.</li><li>En el plano, elige sector, fila y asiento para mirar desde esa posición. Puedes regresar al plano y comparar localidades.</li></ul>
     </dialog>
   </>;
 }

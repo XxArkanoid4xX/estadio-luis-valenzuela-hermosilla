@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { aisleCenters, SECTORS, standPoint, step, ROW_RUN, type Point, type Sector, type SectorId } from './layout.ts';
+import { locations } from '../data/locations.ts';
+import { aisleCenters, SECTORS, standPoint, step, ROW_RUN, type Sector, type SectorId } from './layout.ts';
 import { MeshBatch, mergedBoxes, metal } from './mesh.ts';
 
 function band(batch:MeshBatch,s:Sector,a:number,b:number,start:number,end:number,y1:number,y2:number,tone:string) {
@@ -11,15 +12,13 @@ function bar(batch:MeshBatch,s:Sector,a:number,b:number,d:number,y:number,top:nu
   batch.beam(standPoint(s,a,d,y+top),standPoint(s,b,d,y+top),.032,'#aab0a5');
 }
 
-const orientation:Record<SectorId,number>={pacifico:Math.PI/2,andes:-Math.PI/2,norte:0,sur:Math.PI};
-
 export function buildStands() {
   const group=new T.Group(), concrete=new MeshBatch(), steel=new MeshBatch(), details=new MeshBatch();
   const hitMeshes:T.Mesh[]=[];
   const highlights=new Map<SectorId,T.Mesh>();
   const proxyMaterial=new T.MeshBasicMaterial({side:T.DoubleSide});
   const activeMaterial=new T.MeshBasicMaterial({color:'#f9786f',side:T.DoubleSide});
-  const chairs:{point:Point;yaw:number;shade:number}[]=[];
+  const chairs=locations.flatMap(stand=>stand.seats.flat(2));
   for(const s of SECTORS) {
     const a=-s.span,b=s.span,rowLast=step(s.rows-1);
     const aisles=aisleCenters(s);
@@ -39,12 +38,6 @@ export function buildStands() {
         }
       }
 
-      for(let u=a+1.15;u<b-1.06;u+=.51) {
-        if(aisles.some(aisle=>Math.abs(aisle-u)<.77))continue;
-        const c=Math.floor(u/.51),pattern=((Math.floor((u + r*.31)/4.3)%4)+4)%4;
-        const color=pattern===0?0:1+((Math.abs(c*53+r*97)%23)<2?2:pattern===3?1:0);
-        chairs.push({point:standPoint(s,u,depth+ROW_RUN*.61,height),yaw:orientation[s.id],shade:color});
-      }
     }
     band(concrete,s,a,b,-.45,-.45,.07,1.22,'#a1a497');
     band(concrete,s,a,b,-.51,.04,1.22,1.22,'#c0c0ae');
@@ -71,8 +64,8 @@ export function buildStands() {
   ]);
   const seatLayer=new T.InstancedMesh(seat,new T.MeshStandardMaterial({roughness:.75}),chairs.length);
   const pose=new T.Object3D(),colors=['#e0e2c8','#86a87c','#729371','#afbc95'].map(tone=>new T.Color(tone));
-  chairs.forEach(({point,yaw,shade},index)=>{
-    pose.position.set(...point);
+  chairs.forEach(({position,yaw,shade},index)=>{
+    pose.position.set(...position);
     pose.rotation.y=yaw;
     pose.updateMatrix();
     seatLayer.setMatrixAt(index,pose.matrix);

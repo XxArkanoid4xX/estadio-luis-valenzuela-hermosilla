@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { SECTORS, standPoint, STREET, type Point } from './layout.ts';
+import { ROW_RUN, SECTORS, standPoint, STREET, type Point } from './layout.ts';
 import { MeshBatch, metal } from './mesh.ts';
 
 const steel='#687c78';
@@ -111,9 +111,9 @@ export function buildArchitecture() {
   for(let i=0;i<bollards.count;i++)bollards.setMatrixAt(i,form.makeTranslation(-63.48,g+.35,(i-11)*4.9));
   group.add(bollards);
 
-  // Pantallas vistas desde cancha. El soporte exacto se aproxima con la referencia de 2024.
-  for(const [side,z] of [[-1,-20],[1,19]] as const) {
-    const x=side*48.2, y=8.25;
+  // La referencia interior muestra la pantalla detrás del último peldaño.
+  for(const [sector,side,z] of [[SECTORS[0],-1,-20],[SECTORS[1],1,19]] as const) {
+    const x=side*(sector.front+sector.rows*ROW_RUN+.74), y=8.25;
     concrete.box([x,y,z],[.44,3.05,7.2],'#505755');
     group.add(panel('','#192423','#dae6da',6.78,2.67,[x-side*.24,y,z],side===-1?Math.PI/2:-Math.PI/2));
     frame.beam([x,y-1.6,z-2.9],[x,y-2.64,z-2.9],.078,steel);

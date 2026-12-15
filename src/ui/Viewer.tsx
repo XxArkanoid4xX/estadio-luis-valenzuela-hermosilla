@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Compass, Expand, Minus, Moon, Plus, RotateCcw, Sun } from 'lucide-react';
-import { SECTORS,type SectorId } from '../model/layout.ts';
+import { ArrowLeft, ArrowLeftRight, ArrowUpRight, Compass, Expand, Grid2X2, Minus, Moon, Plus, RotateCcw, Sun } from 'lucide-react';
+import { seatDistance, seatsInRow, type Block, type Seat } from '../data/locations.ts';
+import { SECTORS, type SectorId } from '../model/layout.ts';
 import type { View } from '../view/camera.ts';
-import type { ViewState,mountStadium } from '../view/engine.ts';
+import type { ViewState, mountStadium } from '../view/engine.ts';
+import { SeatPlan, type Placement } from './SeatPlan.tsx';
 
 const presets=[
   {id:'overview',name:'General'}, {id:'aerial',name:'Aérea'},
@@ -11,18 +13,33 @@ const presets=[
 const titles:Record<View,string>={
   overview:'Estadio completo',aerial:'Vista aérea',entrance:'Plaza y acceso',pitch:'A nivel de cancha',
   pacifico:'Tribuna Pacífico',andes:'Tribuna Andes',norte:'Galería Norte',sur:'Galería Sur',
+  seat:'Vista estimada desde el asiento',
 };
 
 export function Viewer() {
   const canvas=useRef<HTMLCanvasElement>(null),surface=useRef<HTMLDivElement>(null);
   const engine=useRef<ReturnType<typeof mountStadium>|null>(null);
-  const [current,setCurrent]=useState<ViewState>({view:'overview',light:'day',revision:0});
+  const [current,setCurrent]=useState<ViewState>({view:'overview',light:'day',revision:0,seat:null});
   const active=useRef(current);
   const [status,setStatus]=useState<'loading'|'ready'|'unavailable'>('loading');
   const [attempt,setAttempt]=useState(0);
+  const [planOpen,setPlanOpen]=useState(true);
+  const [placement,setPlacement]=useState<Placement>({stand:null,block:null,row:null});
+  const [history,setHistory]=useState<{last:Seat|null;previous:Seat|null}>({last:null,previous:null});
   const selected=SECTORS.find(sector=>sector.id===current.view);
+  const seat=current.seat;
+  const inside=current.view==='seat'&&seat!==null;
+  const rowSeats=inside&&seat?seatsInRow(seat.block,seat.row):[];
+  const previous=seat?rowSeats[seat.number-2]:undefined;
+  const next=seat?rowSeats[seat.number]:undefined;
 
   const go=useCallback((view:View)=>setCurrent(state=>({...state,view,revision:state.revision+1})),[]);
+  const chooseStand=useCallback((id:SectorId)=>{
+    setPlacement(form=>form.stand===id?form:{stand:id,block:null,row:null});
+    setCurrent(state=>({...state,view:id,revision:state.revision+1,
+      seat:state.seat?.block.stand===id?state.seat:null}));
+  },[]);
+
   useEffect(()=>{active.current=current;engine.current?.update(current);},[current]);
   useEffect(()=>{
     const target=canvas.current;
@@ -30,22 +47,66 @@ export function Viewer() {
     let mounted=true;
     import('../view/engine.ts').then(({mountStadium})=>{
       if(!mounted)return;
-      engine.current=mountStadium(target,{sector:(id:SectorId)=>go(id),lost:()=>setStatus('unavailable')},active.current);
+      engine.current=mountStadium(target,{sector:chooseStand,lost:()=>setStatus('unavailable')},active.current);
       setStatus('ready');
     }).catch(()=>{if(mounted)setStatus('unavailable');});
     return ()=>{mounted=false;engine.current?.dispose();engine.current=null;};
-  },[attempt,go]);
+  },[attempt,chooseStand]);
+
+  function chooseBlock(block:Block|null){
+    setPlacement(form=>block?.id===form.block?.id?form:{stand:block?.stand??form.stand,block,row:null});
+    setCurrent(state=>({...state,view:block?.stand??state.view,revision:state.revision+1,
+      seat:state.seat?.block.id===block?.id?state.seat:null}));
+  }
+
+  function chooseRow(row:number|null){
+    setPlacement(form=>({...form,row}));
+    setCurrent(state=>({...state,seat:state.seat?.row===row?state.seat:null}));
+  }
+
+  function chooseSeat(chosen:Seat){
+    setPlacement({stand:chosen.block.stand,block:chosen.block,row:chosen.row});
+    setCurrent(state=>({...state,seat:chosen,view:chosen.block.stand,
+      revision:state.revision+Number(state.view!==chosen.block.stand)}));
+  }
+
+  function preview(chosen:Seat,focus=true){
+    setPlacement({stand:chosen.block.stand,block:chosen.block,row:chosen.row});
+    setCurrent(state=>({...state,seat:chosen,view:'seat',revision:state.revision+1}));
+    setHistory(state=>state.last?.id===chosen.id?state:{last:chosen,previous:state.last});
+    setPlanOpen(false);
+    if(focus)requestAnimationFrame(()=>{
+      surface.current?.scrollIntoView({block:'nearest'});
+      canvas.current?.focus({preventScroll:true});
+    });
+  }
+
+  function openPlan(){
+    if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});
+    setPlanOpen(true);
+    go('aerial');
+    requestAnimationFrame(()=>document.getElementById('plano')?.focus());
+  }
 
   function toggleFullscreen() {
     if(document.fullscreenElement) void document.exitFullscreen().catch(()=>{});
     else void surface.current?.requestFullscreen().catch(()=>{});
   }
 
-  return <section id="explorador" tabIndex={-1} className="explorer" aria-label="Explorador 3D del estadio">
+  return <section id="explorador" tabIndex={-1} className="explorer" data-plan={planOpen} aria-labelledby="explorer-title">
+    <div className="viewer-head">
+      <h2 id="explorer-title">Encuentra tu asiento</h2>
+      <div className="viewer-tabs" aria-label="Modo del explorador">
+        <button type="button" aria-pressed={planOpen} aria-controls="plano" onClick={openPlan}><Grid2X2 size={15} aria-hidden="true"/>Plano</button>
+        <button type="button" aria-pressed={!planOpen} onClick={()=>{setPlanOpen(false);go('overview');}}><Compass size={15} aria-hidden="true"/>Visor 3D</button>
+      </div>
+    </div>
     <div className="stage" ref={surface} data-render={status} data-view={current.view} data-light={current.light}>
-      <canvas key={attempt} ref={canvas} tabIndex={status==='ready'?0:-1} aria-label="Modelo 3D del Estadio Luis Valenzuela Hermosilla. Arrastra para girar y usa la rueda o pellizca para acercar."/>
+      <canvas key={attempt} ref={canvas} tabIndex={status==='ready'?0:-1} aria-label={inside?
+        'Perspectiva 3D desde el asiento. Arrastra o usa las flechas para mirar alrededor.':
+        'Modelo 3D del Estadio Luis Valenzuela Hermosilla. Arrastra para girar y usa la rueda o pellizca para acercar.'}/>
       {status!=='ready'&&<div className="fallback" role="status">
-        <img src="/foto-2.webp" width="1160" height="773" alt=""/>
+        {!inside&&<img src="/foto-2.webp" width="1160" height="773" alt=""/>}
         <div><strong>{status==='loading'?'Cargando el estadio…':'El visor 3D requiere WebGL 2.'}</strong>
           {status==='unavailable'&&<button type="button" onClick={()=>{setStatus('loading');setAttempt(value=>value+1);}}>Reintentar</button>}</div>
       </div>}
@@ -59,26 +120,48 @@ export function Viewer() {
       <div className="tool-group zoom" aria-label="Controles de cámara">
         <button aria-label="Acercar" title="Acercar" disabled={status!=='ready'} onClick={()=>engine.current?.zoom(.83)}><Plus size={19}/></button>
         <button aria-label="Alejar" title="Alejar" disabled={status!=='ready'} onClick={()=>engine.current?.zoom(1.2)}><Minus size={19}/></button>
-        <button aria-label="Restablecer cámara" title="Restablecer cámara" onClick={()=>go('overview')}><RotateCcw size={17}/></button>
+        <button aria-label="Restablecer cámara" title="Restablecer cámara" onClick={()=>go(inside?'seat':'overview')}><RotateCcw size={17}/></button>
         {document.fullscreenEnabled&&<button aria-label="Pantalla completa" title="Pantalla completa" onClick={toggleFullscreen}><Expand size={17}/></button>}
       </div>
       <div className="hud-bottom">
-        <div className="tool-group presets" aria-label="Vistas del estadio">{presets.map(item=>
-          <button key={item.id} aria-pressed={current.view===item.id} onClick={()=>go(item.id)}>{item.name}</button>
-        )}</div>
-        <span>Arrastra para girar · Rueda o pellizca para acercar</span>
+        <div className="tool-group presets" aria-label="Vistas del estadio">{inside?
+          <button type="button" onClick={openPlan}><ArrowLeft size={15} aria-hidden="true"/>Volver al plano</button>:
+          presets.map(item=><button key={item.id} aria-pressed={current.view===item.id} onClick={()=>go(item.id)}>{item.name}</button>)}</div>
+        <span>{inside?'Arrastra para mirar':'Arrastra para girar'} · Rueda o pellizca para acercar</span>
       </div>
     </div>
-    <aside className="sector-panel" aria-labelledby="sector-title">
-      <div className="panel-head"><h2 id="sector-title">Tribunas</h2><p>Elige un sector para acercarte.</p></div>
-      <div className="sector-list">{SECTORS.map(sector=>
-        <button type="button" key={sector.id} aria-pressed={current.view===sector.id} onClick={()=>{
-          go(sector.id);
-          if(window.matchMedia('(max-width: 700px)').matches)surface.current?.scrollIntoView({block:'nearest'});
-        }}><span>{sector.name}</span><ArrowUpRight size={16} aria-hidden="true"/></button>
-      )}</div>
-      <p className="sector-description" aria-live="polite">{selected?.description??'La cancha está bajo el nivel de la calle. Las tribunas se elevan hacia el parque y el barrio.'}</p>
-      <p className="panel-note">Reconstrucción visual</p>
-    </aside>
+    <div className="plan-region" hidden={!planOpen}>
+      <SeatPlan placement={placement} seat={seat} onStand={chooseStand} onBlock={chooseBlock}
+        onRow={chooseRow} onSeat={chooseSeat} onPreview={preview}/>
+    </div>
+    {!planOpen&&(inside&&seat?
+      <aside className="sector-panel seat-view" aria-labelledby="seat-view-title">
+        <div className="panel-head" aria-live="polite">
+          <h2 id="seat-view-title">Tu localidad</h2>
+          <strong>{titles[seat.block.stand]} · Sector {seat.block.number}</strong>
+          <p>Fila {seat.row} · Asiento {seat.number}</p>
+          <code>{seat.id}</code>
+        </div>
+        <p className="sector-description">{Math.round(seatDistance(seat))} m al centro de la cancha en el modelo. Las obstrucciones reales pueden variar.</p>
+        <div className="seat-actions">
+          {previous&&<button type="button" className="button secondary" onClick={()=>preview(previous,false)}>Asiento anterior</button>}
+          {next&&<button type="button" className="button secondary" onClick={()=>preview(next,false)}>Asiento siguiente</button>}
+          {history.previous&&<button type="button" className="button secondary"
+            onClick={()=>preview(history.previous!,false)}><ArrowLeftRight size={15} aria-hidden="true"/>Comparar con anterior</button>}
+          <button type="button" className="button primary" onClick={openPlan}>Cambiar asiento</button>
+        </div>
+      </aside>:
+      <aside className="sector-panel" aria-labelledby="sector-title">
+        <div className="panel-head"><h2 id="sector-title">Tribunas</h2><p>Elige una tribuna para acercarte.</p></div>
+        <div className="sector-list">{SECTORS.map(sector=>
+          <button type="button" key={sector.id} aria-pressed={current.view===sector.id} onClick={()=>{
+            chooseStand(sector.id);
+            if(window.matchMedia('(max-width: 700px)').matches)surface.current?.scrollIntoView({block:'nearest'});
+          }}><span>{sector.name}</span><ArrowUpRight size={16} aria-hidden="true"/></button>
+        )}</div>
+        <p className="sector-description" aria-live="polite">{selected?.description??'La cancha está bajo el nivel de la calle. Las tribunas se elevan hacia el parque y el barrio.'}</p>
+        {seat&&<button type="button" className="button primary" onClick={()=>preview(seat)}>Ver desde mi asiento</button>}
+        <p className="panel-note">Reconstrucción visual</p>
+      </aside>)}
   </section>;
 }
