@@ -1,4 +1,7 @@
 import * as T from 'three';
+import { seatPose } from './seat-camera.ts';
+import type { SolarReading } from '../model/solar.ts';
+import { collectSolarBarriers, measureSun } from '../model/solar-exposure.ts';
 import type { Seat } from '../data/locations.ts';
 import { buildArchitecture } from '../model/architecture.ts';
 import { buildField } from '../model/field.ts';
@@ -15,7 +18,9 @@ export function mountStadium(canvas:HTMLCanvasElement, callbacks:Events, initial
   const mobile = window.matchMedia('(pointer: coarse)').matches || canvas.clientWidth < 600;
   const renderer = new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.35:1.65));
-  renderer.shadowMap.enabled=!mobile;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   renderer.shadowMap.type=T.PCFShadowMap;
   renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.08;
@@ -29,7 +34,11 @@ export function mountStadium(canvas:HTMLCanvasElement, callbacks:Events, initial
   stem.position.y=.68;
   pin.position.y=1.32;
   seatMarker.add(stem,pin);
-  scene.add(buildCity(),buildField(),terraces.group,buildArchitecture(),mood.group,seatMarker);
+  const architecture = buildArchitecture(), environment = buildCity();
+  scene.add(environment, buildField(), terraces.group, architecture, mood.group, seatMarker);
+  scene.updateMatrixWorld(true);
+  const solarBarriers = collectSolarBarriers([architecture, terraces.group, environment]);
+  let solarReading: SolarReading | undefined;
 
   let frame=0, width=0, height=0, ended=false, state=initial;
   const control=createCamera(canvas,invalidate);
@@ -57,7 +66,8 @@ export function mountStadium(canvas:HTMLCanvasElement, callbacks:Events, initial
   function update(next:ViewState){
     if(state.revision!==next.revision)control.go(next.view,next.seat);
     if(state.light!==next.light){
-      mood.setMode(next.light);
+      mood.setMode(next.light, solarReading);
+      renderer.shadowMap.needsUpdate = true;
       scene.fog!.color.set(next.light==='day'?'#c0bdad':'#202b3d');
     }
     for(const [id,marker] of terraces.highlights)marker.visible=id===next.view;
@@ -93,7 +103,19 @@ export function mountStadium(canvas:HTMLCanvasElement, callbacks:Events, initial
   mood.setMode(initial.light);
   update(initial);
 
-  return {update,zoom:control.zoom,dispose(){
+  return {
+    setSolar(reading?: SolarReading, seat?: Seat | null) {
+      if (reading !== solarReading) {
+        solarReading = reading;
+        mood.setMode(state.light, reading);
+        const night = reading ? reading.altitude < -4 : state.light === 'night';
+        scene.fog!.color.set(night ? '#202b3d' : '#c0bdad');
+        renderer.shadowMap.needsUpdate = true;
+        invalidate();
+      }
+      return reading && seat ? measureSun(seatPose(seat, control.camera.aspect).position, reading, solarBarriers) : undefined;
+    },
+    update,zoom:control.zoom,dispose(){
     ended=true;
     cancelAnimationFrame(frame);
     observer.disconnect();
@@ -104,7 +126,7 @@ export function mountStadium(canvas:HTMLCanvasElement, callbacks:Events, initial
     canvas.removeEventListener('webglcontextlost',lost);
     const used=new Set<T.Material|T.BufferGeometry|T.Texture>();
     scene.traverse(object=>{
-      if(object instanceof T.DirectionalLight)object.shadow.dispose();
+      if (object instanceof T.DirectionalLight || object instanceof T.SpotLight) object.shadow.dispose();
       if(!(object instanceof T.Mesh||object instanceof T.LineSegments))return;
       if(object instanceof T.InstancedMesh)object.dispose();
       used.add(object.geometry);

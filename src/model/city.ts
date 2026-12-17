@@ -41,6 +41,17 @@ function landscaping() {
   // Parque Schneider. Se bosquejan la trama de senderos y la vegetación vistas en la imagen aérea.
   slab(-119.5,-4,88.5,112.5,'#c3b3a0',.08);
   const grove=new MeshBatch();
+  // The park reaches the shaded frontage via its eastern walk, on the street datum.
+  for (let step = 0; step < 4; step++) {
+    const x = -92 + step * 2.95;
+    const level = .115 - step * .022;
+    grove.box([x, street + level, 7.4],[3.05,.14,9.5],'#c2b6a4');
+    grove.box([x, street + level + .055, 2.45],[3,.16,.31],'#b3a58e');
+  }
+  for (const z of [2.2,12.8]) {
+    grove.box([-91,street+.132,z],[7.4,.12,2.64],'#899471');
+    grove.box([-88.1,street+.36,z],[1.04,.48,1.04],'#bcb099');
+  }
   for(const [x,z,w,d] of [[-143,-29,31,32],[-112,-28,24,26],[-133,17,32,28],[-97,15,20,26],[-116,35,32,13],[-92,-31,24,23]]) {
     grove.box([x,street+.136,z],[w,.06,d],'#7c8966');
   }
@@ -91,7 +102,14 @@ function landscaping() {
   urban.box([96,street+3.7,58.5],[29.6,7.4,25.6],'#a49780');
   urban.box([96,street+7.59,57.9],[30.2,.55,26.8],'#c7bfa9');
   urban.box([80.9,street+1.18,57.9],[.45,2.34,8.3],'#67746c');
-  for(let n=0;n<7;n++)urban.box([80.58,street+5.26,48+n*3.45],[.12,1.45,2.75],'#4e6561');
+  for (let n = 0; n < 7; n++) {
+    const z = 48 + n * 3.45;
+    urban.box([80.58,street+5.26,z],[.12,1.45,2.75],'#4e6561');
+    urban.box([80.45,street+5.26,z-.93],[.15,1.64,.12],'#c3b9a9');
+  }
+  for (let step = 0; step < 3; step++) {
+    urban.box([78.45 + step * .48,street + .065 + step * .057,57.9],[.98,.14,9.3],'#aaa493');
+  }
 
   const wall=['#b5a68f','#c2b49d','#b1a494','#bdad91','#a79a86'];
   const roof=['#b0a18c','#958471','#b98f7c','#b4ac9b','#ddd0b4'];
