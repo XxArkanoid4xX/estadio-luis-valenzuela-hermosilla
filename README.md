@@ -56,3 +56,9 @@ npm run preview -- --port 4192
 ```
 
 Con Chromium instalado mediante `npx playwright install chromium`, ejecuta `npm run test:browser`. `LVH_URL` permite usar otro entorno y `LVH_EVIDENCE` guarda capturas. Vercel sirve `dist` con `vercel.json`. El explorador funciona con recursos públicos estáticos y no requiere variables de entorno.
+
+## Luz del partido y alrededores
+
+El simulador calcula la posición solar con SunCalc y la hora civil de Chile. Su eje de cancha utiliza una orientación cartográfica aproximada de 28,4° respecto al norte geográfico. La exposición individual cruza la geometría de la escena a la altura de ojos. Dos proyectores de referencia aportan sombras y el resto completa la cobertura visual. La intensidad es ilustrativa. [Cancha en OpenStreetMap](https://www.openstreetmap.org/way/202109339).
+
+Se representaron las transiciones de cota aproximadas entre los senderos del Parque Schneider y el frente de acceso, y se distinguió la fachada del volumen deportivo oriente. [Contexto del Gobierno Regional de Atacama](https://goreatacama.gob.cl/wp-content/uploads/2022_04_14_01_-INFORME_FINAL.pdf#page=77).
